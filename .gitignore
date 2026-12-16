@@ -1,0 +1,32 @@
+node_modules/
+/work/
+/public/assets/brand/*.png
+/.github/workflows/
+/package-lock.json
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+
+# Generated on every dev/build/test/lint/typecheck run. Never commit these:
+# keeping them out of git is what lets tool branches merge without conflicts.
+src/generated/
+public/vendor/
+public/sw.js
+public/notices/
+# The error-reporting chunk (scripts/build-reporter.mjs), in builds that report errors.
+public/_reports/
+
+# test output
+playwright-report/
+test-results/
+coverage/
+
+.env*
+!.env.production
+!.env.example
+.vercel
+.DS_Store
+*.log
+
+/public/sql/

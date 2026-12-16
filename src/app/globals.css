@@ -1,0 +1,1920 @@
+@import 'tailwindcss';
+
+/*
+ * Upstream licence texts and checksums are prose and hashes, not markup. Left
+ * in the scan, a word such as "blur" in one of them becomes a utility class in
+ * the stylesheet every page loads.
+ */
+@source not '../../third-party';
+@source not '../../vendor';
+@source not '../../vendor-manifest.json';
+
+/*
+ * Design tokens.
+ *
+ * Every color in the UI is a semantic token that has a light and a dark value.
+ * Tailwind's default palette is switched off on purpose: there is no `bg-gray-100`
+ * or `text-blue-600`, only `bg-surface`, `text-ink-soft`, `border-line` and so on.
+ * A component written with tokens is correct in both themes with no `dark:`
+ * variants. Arbitrary colors that are *data* (a swatch, a chart series) belong in
+ * inline styles.
+ */
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* A touch screen with no mouse or trackpad: no hover, and a finger for a pointer.
+   Keyboard shortcut hints are hidden there, and some controls grow to 44 px. */
+@custom-variant touch (@media (hover: none) and (pointer: coarse));
+
+/*
+ * While a file is held over the window. The file listener only ever shows and
+ * hides the drop surface (#file-drop); everything that answers a drag (the home
+ * page's hero rising to meet it, the rest of the page stepping back) follows
+ * from that in CSS, so the script every page carries stays as small as it was.
+ */
+@custom-variant dragging (:root:has(#file-drop:not([hidden])) &);
+/* On the page that has the hero: there the hero is the drop target people see. */
+@custom-variant on-home (:root:has([data-hero]) &);
+
+:root {
+  color-scheme: light;
+
+  /*
+   * The neutrals are paper, not screen grey: a trace of warmth (hue 90) under
+   * ink that stays blue-black, so the toolbox blue reads clearly as the action colour.
+   * Only hue and chroma differ from a plain grey; the lightness steps, and so
+   * every contrast figure, are what they would be without it.
+   */
+  --canvas: oklch(0.984 0.004 90);
+  --surface: oklch(1 0 0);
+  --sunken: oklch(0.962 0.006 90);
+  --line: oklch(0.912 0.008 90);
+  --line-strong: oklch(0.83 0.012 90);
+  /* Boundary of form controls: 3:1 against the surface (WCAG 1.4.11). */
+  --field: oklch(0.6 0.008 90);
+
+  --ink: oklch(0.21 0.02 255);
+  --ink-soft: oklch(0.4 0.02 255);
+  --ink-faint: oklch(0.5 0.02 255);
+
+  --accent: oklch(0.46 0.16 255);
+  --accent-strong: oklch(0.4 0.15 255);
+  --accent-soft: oklch(0.955 0.03 255);
+  --accent-line: oklch(0.8 0.09 255);
+  --accent-text: oklch(0.38 0.15 255);
+  --on-accent: oklch(1 0 0);
+
+  --ok: oklch(0.47 0.12 152);
+  --ok-soft: oklch(0.955 0.04 152);
+  --warn: oklch(0.48 0.11 68);
+  --warn-soft: oklch(0.96 0.05 85);
+  --danger: oklch(0.5 0.19 27);
+  --danger-soft: oklch(0.96 0.03 25);
+
+  --mark-add: oklch(0.9 0.09 152);
+  --mark-remove: oklch(0.9 0.07 25);
+  --mark-hit: oklch(0.9 0.11 95);
+
+  --shadow-color: 240 22% 16%;
+  /* The lit top edge of a raised surface: what makes a hairline box a thing. */
+  --lit: hsl(0 0% 100% / 0.8);
+
+  /*
+   * Motion. One small set of times, curves, distances and scales, the same in
+   * both themes. The rules for using them are in docs/SHELLS.md, "Motion", and
+   * src/lib/motion.test.ts holds the stylesheet and the components to them.
+   */
+  --motion-instant: 80ms; /* feedback under the finger: a press, a shade */
+  --motion-quick: 120ms; /* anything leaving, and small changes of state */
+  --motion-short: 180ms; /* small things arriving or moving; the page cross-fade */
+  --motion-long: 260ms; /* a larger surface arriving: the palette, a sheet */
+  --motion-linger: 600ms; /* the fade of a "this changed" mark; nothing waits for it */
+  --motion-enter: cubic-bezier(0.2, 0.8, 0.2, 1); /* arrives fast, settles gently */
+  --motion-exit: cubic-bezier(0.4, 0, 1, 1); /* leaves without lingering */
+  --motion-move: cubic-bezier(0.4, 0, 0.2, 1); /* from one place on screen to another */
+  --motion-shift: 6px; /* how far a small thing travels as it arrives */
+  --motion-grow: 0.96; /* the size a surface starts from */
+  --motion-press: 0.97; /* a button under the finger */
+  --motion-press-small: 0.92; /* an icon button: a small target needs more to be felt */
+
+  --cat-bg-l: 0.945;
+  --cat-bg-c: 0.04;
+  --cat-fg-l: 0.44;
+  --cat-fg-c: 0.13;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --canvas: oklch(0.172 0.012 255);
+  --surface: oklch(0.214 0.014 255);
+  --sunken: oklch(0.148 0.012 255);
+  --line: oklch(0.295 0.016 255);
+  --line-strong: oklch(0.4 0.02 255);
+  --field: oklch(0.58 0.02 250);
+
+  --ink: oklch(0.955 0.005 250);
+  --ink-soft: oklch(0.8 0.012 250);
+  --ink-faint: oklch(0.68 0.016 250);
+
+  --accent: oklch(0.76 0.14 255);
+  --accent-strong: oklch(0.82 0.13 255);
+  --accent-soft: oklch(0.275 0.045 255);
+  --accent-line: oklch(0.45 0.08 255);
+  --accent-text: oklch(0.82 0.13 255);
+  --on-accent: oklch(0.17 0.03 255);
+
+  --ok: oklch(0.8 0.14 152);
+  --ok-soft: oklch(0.27 0.05 152);
+  --warn: oklch(0.82 0.12 82);
+  --warn-soft: oklch(0.28 0.05 80);
+  --danger: oklch(0.76 0.14 25);
+  --danger-soft: oklch(0.27 0.06 25);
+
+  --mark-add: oklch(0.36 0.08 152);
+  --mark-remove: oklch(0.36 0.09 25);
+  --mark-hit: oklch(0.42 0.09 95);
+
+  --shadow-color: 250 60% 2%;
+  --lit: hsl(0 0% 100% / 0.055);
+  --cat-bg-l: 0.29;
+  --cat-bg-c: 0.05;
+  --cat-fg-l: 0.84;
+  --cat-fg-c: 0.11;
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-white: #fff;
+  --color-black: #000;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-field: var(--field);
+
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-faint: var(--ink-faint);
+
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-line: var(--accent-line);
+  --color-accent-text: var(--accent-text);
+  --color-on-accent: var(--on-accent);
+
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+
+  --color-mark-add: var(--mark-add);
+  --color-mark-remove: var(--mark-remove);
+  --color-mark-hit: var(--mark-hit);
+
+  --font-sans:
+    var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono:
+    var(--font-geist-mono), ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, Consolas, monospace;
+
+  --radius-xs: 3px;
+  --radius-sm: 5px;
+  --radius-md: 7px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+
+  /*
+   * Elevation, three steps and no more. `lift` is a thing resting on the
+   * bench (a pane, a button, a chip); `raise` is the one surface a page is
+   * about (the hero); `pop` floats over the page (the palette, a menu). Each
+   * is a tight contact shadow under a wider, softer one, so an edge stays
+   * crisp at any size. The insets are the other half: `well` for what is cut
+   * into a surface (a field, a track), `lit` and `key` for the top edge of
+   * what stands on it, `cap` for the foot of a keycap.
+   */
+  --shadow-pop:
+    0 28px 56px -20px hsl(var(--shadow-color) / 0.3),
+    0 8px 18px -8px hsl(var(--shadow-color) / 0.14), 0 1px 2px hsl(var(--shadow-color) / 0.06);
+  --shadow-raise:
+    0 14px 32px -16px hsl(var(--shadow-color) / 0.2),
+    0 3px 8px -3px hsl(var(--shadow-color) / 0.08), 0 1px 1px hsl(var(--shadow-color) / 0.04);
+  --shadow-lift:
+    0 1px 2px hsl(var(--shadow-color) / 0.07), 0 1px 1px hsl(var(--shadow-color) / 0.04);
+  --shadow-cap: 0 1px 0 var(--line-strong);
+  --inset-shadow-well: inset 0 1px 2px hsl(var(--shadow-color) / 0.08);
+  --inset-shadow-lit: inset 0 1px 0 var(--lit);
+  --inset-shadow-key:
+    inset 0 1px 0 hsl(0 0% 100% / 0.26), inset 0 -1px 0 hsl(var(--shadow-color) / 0.24);
+
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+
+  --ease-enter: var(--motion-enter);
+  --ease-exit: var(--motion-exit);
+  --ease-move: var(--motion-move);
+
+  /*
+   * Arriving. These end in the element's own resting style and keep nothing
+   * afterwards, so an element that has arrived is exactly as if it had never
+   * moved.
+   */
+  --animate-rise: rise var(--motion-short) var(--motion-enter);
+  --animate-fade: fade var(--motion-short) var(--motion-enter);
+  --animate-pop-in: pop-in var(--motion-long) var(--motion-enter);
+  --animate-row-in: rise var(--motion-short) var(--motion-enter);
+  --animate-star: star var(--motion-short) var(--motion-enter);
+  --animate-draw: draw var(--motion-long) var(--motion-move);
+  /* Leaving: always quicker than arriving. The last frame holds until the element is removed. */
+  --animate-fade-out: fade-out var(--motion-quick) var(--motion-exit) both;
+  --animate-pop-out: pop-out var(--motion-quick) var(--motion-exit) both;
+  --animate-sink: sink var(--motion-quick) var(--motion-exit) both;
+  /* Marking a change, after the fact. */
+  --animate-highlight: highlight var(--motion-linger) var(--motion-exit);
+  /* Work of unknown length. The only loops on the site. */
+  --animate-progress: progress 1.4s ease-in-out infinite;
+  /* An answer arriving under the hero, and each of its rows after it. */
+  --animate-answer: answer var(--motion-long) var(--motion-enter);
+  --animate-row: answer var(--motion-short) var(--motion-enter) backwards;
+  /* The launcher's sheet coming up from the bottom edge of a phone. */
+  --animate-sheet: sheet var(--motion-long) var(--motion-enter);
+
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(var(--motion-shift));
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes fade-out {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      transform: scale(var(--motion-grow));
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes pop-out {
+    from {
+      opacity: 1;
+      transform: none;
+    }
+    to {
+      opacity: 0;
+      transform: scale(var(--motion-grow));
+    }
+  }
+  @keyframes sink {
+    from {
+      opacity: 1;
+      transform: none;
+    }
+    to {
+      opacity: 0;
+      transform: translateY(var(--motion-shift));
+    }
+  }
+  @keyframes star {
+    from {
+      opacity: 0.4;
+      transform: scale(0.6);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  @keyframes highlight {
+    from {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes answer {
+    from {
+      opacity: 0;
+      transform: translateY(calc(var(--motion-shift) * -1));
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes sheet {
+    from {
+      opacity: 0;
+      transform: translateY(2.5rem);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes progress {
+    0% {
+      transform: translateX(-100%);
+    }
+    100% {
+      transform: translateX(250%);
+    }
+  }
+}
+
+@layer base {
+  html {
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+    scroll-padding-top: 5rem;
+    font-feature-settings:
+      'ss01' on,
+      'cv11' on;
+  }
+
+  body {
+    min-height: 100dvh;
+    font-size: 0.9375rem;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  *,
+  ::before,
+  ::after {
+    border-color: var(--line);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
+
+  ::selection {
+    background: color-mix(in oklch, var(--accent) 28%, transparent);
+  }
+
+  button,
+  [role='button'],
+  summary,
+  label[for],
+  select {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  code,
+  kbd,
+  samp,
+  pre {
+    font-family: var(--font-mono);
+    font-feature-settings: normal;
+  }
+
+  /* Native widgets that should pick up the accent. */
+  input[type='checkbox'],
+  input[type='radio'],
+  input[type='range'],
+  progress {
+    accent-color: var(--accent);
+  }
+
+  dialog {
+    color: inherit;
+  }
+
+  dialog::backdrop {
+    background: hsl(var(--shadow-color) / 0.45);
+  }
+
+  summary {
+    list-style: none;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+
+  /* A native checkbox or radio gives under the finger like every other control. */
+  input[type='checkbox'],
+  input[type='radio'] {
+    transition: transform var(--motion-instant) var(--motion-move);
+  }
+  input[type='checkbox']:active:not(:disabled),
+  input[type='radio']:active:not(:disabled) {
+    transform: scale(var(--motion-press-small));
+  }
+
+  /*
+   * Reduced motion. The system preference and the switch in Settings do the
+   * same thing: every animation and transition becomes instant, loops stop,
+   * and scrolling jumps. Nothing here is a slower or smaller motion, because
+   * Settings promises that the switch turns motion off. A loop that would be
+   * left looking broken has a still form of its own (see `progress-run`).
+   */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after,
+    ::backdrop {
+      animation-duration: 0.001ms !important;
+      animation-delay: 0s !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+      transition-delay: 0s !important;
+      scroll-behavior: auto !important;
+    }
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+      animation-duration: 0.001ms !important;
+      animation-delay: 0s !important;
+    }
+  }
+
+  [data-motion='reduce'] *,
+  [data-motion='reduce'] ::before,
+  [data-motion='reduce'] ::after,
+  [data-motion='reduce'] ::backdrop {
+    animation-duration: 0.001ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    transition-delay: 0s !important;
+    scroll-behavior: auto !important;
+  }
+  [data-motion='reduce']::view-transition-group(*),
+  [data-motion='reduce']::view-transition-old(*),
+  [data-motion='reduce']::view-transition-new(*) {
+    animation-duration: 0.001ms !important;
+    animation-delay: 0s !important;
+  }
+}
+
+@layer components {
+  /* Small uppercase mono label used for pane titles and section eyebrows. */
+  .label-caps {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    line-height: 1rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+  }
+
+  /* Category accent mark. Set `--hue` inline from the category metadata. */
+  .cat-tint {
+    background: oklch(var(--cat-bg-l) var(--cat-bg-c) var(--hue, 250));
+    color: oklch(var(--cat-fg-l) var(--cat-fg-c) var(--hue, 250));
+  }
+  .cat-dot {
+    background: oklch(0.66 0.14 var(--hue, 250));
+  }
+
+  /*
+   * A section's chip in the strip under the header. The one you are in wears
+   * its section's own tint, the colour of the mark at the top of its pages, so
+   * the strip says where you are in colour as well as in weight. Its words stay
+   * in ink: the tint is a ground, never the text colour.
+   */
+  .cat-chip {
+    color: var(--ink-soft);
+  }
+  .cat-chip:hover {
+    background: var(--sunken);
+    color: var(--ink);
+  }
+  .cat-chip[aria-current='page'] {
+    background: oklch(var(--cat-bg-l) var(--cat-bg-c) var(--hue, 250));
+    color: var(--ink);
+    box-shadow: inset 0 0 0 1px oklch(var(--cat-fg-l) var(--cat-fg-c) var(--hue, 250) / 0.22);
+  }
+  /*
+   * The app-style tab: the glyph stands above the label in its section's own colour, and the one
+   * you are in lifts a little. Motion only where the person has not asked for less of it.
+   */
+  .cat-tab-icon {
+    color: oklch(var(--cat-fg-l) var(--cat-fg-c) var(--hue, 250));
+  }
+  .cat-tab[aria-current='page'] {
+    font-weight: 600;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .cat-tab-icon {
+      transition: transform var(--motion-short) var(--motion-enter);
+    }
+    .cat-tab:hover .cat-tab-icon {
+      transform: translateY(-1px);
+    }
+    .cat-tab[aria-current='page'] .cat-tab-icon {
+      transform: translateY(-1px) scale(1.12);
+    }
+  }
+  /*
+   * Forced colours drop the tint and the shadow, so the chip you are in is outlined instead. An
+   * outline takes no room, so its neighbours do not move; a border kept on every chip would not do,
+   * as forced colours paint even a transparent border. The focus ring wins while it shows.
+   */
+  @media (forced-colors: active) {
+    .cat-chip[aria-current='page']:not(:focus-visible) {
+      outline: 1px solid currentColor;
+      outline-offset: -1px;
+    }
+  }
+
+  /*
+   * An index tab on a drop target: one family of file, like the tab of a
+   * folder in a drawer. At rest it sits tucked behind the target's top edge.
+   * It comes up when a file is held over the window, and the tab for what is
+   * being held (marked `data-on` by the file layer) comes up furthest, in its
+   * family's color.
+   */
+  .kind-tab {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 0.375rem;
+    height: 1.375rem;
+    padding-inline: 0.5rem;
+    border: 1px solid var(--line);
+    border-bottom: 0;
+    border-radius: 6px 6px 0 0;
+    background: var(--sunken);
+    color: var(--ink-faint);
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    transform: translateY(5px);
+    transition: transform var(--motion-short) var(--motion-enter);
+  }
+  :root:has(#file-drop:not([hidden])) .kind-tab {
+    transform: translateY(2px);
+  }
+  :root:has(#file-drop:not([hidden])) .kind-tab[data-on] {
+    transform: none;
+    border-color: transparent;
+    background: oklch(var(--cat-bg-l) var(--cat-bg-c) var(--hue, 250));
+    color: oklch(var(--cat-fg-l) var(--cat-fg-c) var(--hue, 250));
+  }
+
+  /*
+   * The bench: a faint measuring grid behind a hero, and over it the one soft
+   * light on the site, a wash of the accent that falls where the hero's card
+   * stands. Both fade out before the section ends, so nothing has an edge.
+   */
+  .bench-grid {
+    background-image:
+      radial-gradient(
+        ellipse 46rem 24rem at 50% 58%,
+        color-mix(in oklch, var(--accent) 9%, transparent),
+        transparent 70%
+      ),
+      linear-gradient(
+        to right,
+        color-mix(in srgb, var(--line) 75%, transparent) 1px,
+        transparent 1px
+      ),
+      linear-gradient(
+        to bottom,
+        color-mix(in srgb, var(--line) 75%, transparent) 1px,
+        transparent 1px
+      );
+    background-size:
+      100% 100%,
+      32px 32px,
+      32px 32px;
+    background-position: 50% 0;
+    mask-image: radial-gradient(ellipse 85% 95% at 50% 0%, black 35%, transparent 78%);
+  }
+
+  /* The ground of a drop well: the accent's tint, deepest at the top where a file lands. */
+  .well-wash {
+    background-image: linear-gradient(
+      to bottom,
+      color-mix(in oklch, var(--accent-soft) 70%, transparent),
+      color-mix(in oklch, var(--accent-soft) 22%, transparent)
+    );
+  }
+
+  /* Transparency checkerboard behind image and CSS previews. */
+  .checker {
+    background-color: var(--sunken);
+    background-image:
+      linear-gradient(45deg, var(--line) 25%, transparent 25%, transparent 75%, var(--line) 75%),
+      linear-gradient(45deg, var(--line) 25%, transparent 25%, transparent 75%, var(--line) 75%);
+    background-size: 16px 16px;
+    background-position:
+      0 0,
+      8px 8px;
+  }
+
+  /*
+   * The bar for work of unknown length: a short run that crosses the track.
+   * It is one of the few loops, so it has a still form of its own: with motion
+   * off it fills the track with a hatch, which reads as "working, length not
+   * known" rather than as a bar stuck part of the way.
+   */
+  .progress-run {
+    width: 40%;
+    animation: var(--animate-progress);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .progress-run {
+      width: 100%;
+      animation: none;
+      background-image: repeating-linear-gradient(
+        -45deg,
+        transparent 0 5px,
+        color-mix(in oklch, var(--surface) 60%, transparent) 5px 10px
+      );
+    }
+  }
+  [data-motion='reduce'] .progress-run {
+    width: 100%;
+    animation: none;
+    background-image: repeating-linear-gradient(
+      -45deg,
+      transparent 0 5px,
+      color-mix(in oklch, var(--surface) 60%, transparent) 5px 10px
+    );
+  }
+
+  /* Long-form copy on content pages. */
+  .prose-site {
+    color: var(--ink-soft);
+    font-size: 1rem;
+    line-height: 1.7;
+    max-width: 68ch;
+  }
+  .prose-site > * + * {
+    margin-top: 1.1em;
+  }
+  .prose-site h2 {
+    color: var(--ink);
+    font-size: 1.25rem;
+    line-height: 1.3;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin-top: 2.2em;
+  }
+  .prose-site h3 {
+    color: var(--ink);
+    font-size: 1.0625rem;
+    font-weight: 600;
+    margin-top: 1.8em;
+  }
+  .prose-site ul {
+    list-style: disc;
+    padding-left: 1.25rem;
+  }
+  .prose-site ol {
+    list-style: decimal;
+    padding-left: 1.25rem;
+  }
+  .prose-site li + li {
+    margin-top: 0.4em;
+  }
+  .prose-site a {
+    color: var(--accent-text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
+  }
+  .prose-site a:hover {
+    text-decoration-thickness: 2px;
+  }
+  .prose-site strong {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .prose-site code {
+    font-size: 0.875em;
+    background: var(--sunken);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 0.1em 0.35em;
+  }
+}
+
+/*
+ * Motion utilities. See docs/SHELLS.md, "Motion".
+ */
+
+/*
+ * A colour change that answers the pointer: hover, focus, selection. Opacity is
+ * left out on purpose, here and in `press`: a control that becomes available
+ * (disabled controls are drawn at half strength) is available at once, at full
+ * contrast, not after a fade.
+ */
+@utility shade {
+  transition-property: color, background-color, border-color, box-shadow;
+  transition-duration: var(--motion-instant);
+  transition-timing-function: var(--motion-move);
+}
+
+/* A control that gives under the finger. Includes `shade`. */
+@utility press {
+  transition-property: color, background-color, border-color, box-shadow, transform;
+  transition-duration: var(--motion-instant);
+  transition-timing-function: var(--motion-move);
+  &:active:not(:disabled, [aria-disabled='true']) {
+    transform: scale(var(--motion-press));
+  }
+}
+
+/* The same for a small target such as an icon button. */
+@utility press-small {
+  transition-property: color, background-color, border-color, box-shadow, transform;
+  transition-duration: var(--motion-instant);
+  transition-timing-function: var(--motion-move);
+  &:active:not(:disabled, [aria-disabled='true']) {
+    transform: scale(var(--motion-press-small));
+  }
+}
+
+/* A part that moves between two states of its control: a switch thumb, a chevron. */
+@utility glide {
+  /* The framework's translate, scale and rotate utilities set those properties, not `transform`. */
+  transition-property: transform, translate, scale, rotate, opacity;
+  transition-duration: var(--motion-short);
+  transition-timing-function: var(--motion-move);
+}
+
+/*
+ * A link drawn as a cell or a card says it goes somewhere: a small chevron in
+ * its top corner that is there only under the pointer or the keyboard. It is
+ * drawn by the stylesheet, so a page with a hundred cells carries no mark-up
+ * for it, and it moves by transform and opacity alone.
+ */
+@utility go-arrow {
+  position: relative;
+  &::after {
+    content: '';
+    position: absolute;
+    top: 1.15rem;
+    right: 1rem;
+    width: 0.4375rem;
+    height: 0.4375rem;
+    border-top: 1.5px solid var(--accent-text);
+    border-right: 1.5px solid var(--accent-text);
+    opacity: 0;
+    transform: translateX(-4px) rotate(45deg);
+    transition-property: opacity, transform;
+    transition-duration: var(--motion-quick);
+    transition-timing-function: var(--motion-enter);
+  }
+  &:focus-visible::after {
+    opacity: 1;
+    transform: rotate(45deg);
+  }
+  /* Not where a tap leaves a hover behind it. */
+  @media (hover: hover) {
+    &:hover::after {
+      opacity: 1;
+      transform: rotate(45deg);
+    }
+  }
+}
+
+@utility scrollbar-slim {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * Moving between pages. Following a link cross-fades the page in browsers
+ * with view transitions (the layout wraps <main> in a ViewTransition that
+ * answers only to a navigation marked as a page move). Keeping #main out of
+ * its own snapshot group lets :root (which the spec clips to the viewport)
+ * carry the page fade rather than rasterizing an entire unclipped document
+ * several thousand pixels tall. The header is a group of its own that does not
+ * animate, so it holds still, and it is opaque for the length of the fade
+ * because a captured header has lost what its blur was blurring. Nothing here
+ * runs on a first load.
+ */
+#main {
+  view-transition-name: none !important;
+}
+::view-transition {
+  /* The live page stays usable under the fade. */
+  pointer-events: none;
+}
+::view-transition-group(root),
+::view-transition-old(root),
+::view-transition-new(root),
+::view-transition-old(.page-move),
+::view-transition-new(.page-move) {
+  animation-duration: var(--motion-short);
+  animation-timing-function: var(--motion-move);
+}
+/*
+ * The page fades; it does not travel. Left to itself the browser would slide
+ * the old page from where it was scrolled to up to where the new one starts.
+ * So the group takes its new place at once, and a page that had been scrolled
+ * (noted on <html> by notePageMove in src/lib/motion.ts) is cut rather than
+ * shown in the wrong place: the new page fades in over the bare canvas.
+ */
+::view-transition-group(.page-move) {
+  animation: none;
+}
+[data-page-move='cut']::view-transition-old(root),
+[data-page-move='cut']::view-transition-old(.page-move) {
+  display: none;
+}
+/* A tool's title travels from the card that was followed to the top of its page. */
+::view-transition-group(.title-move),
+::view-transition-old(.title-move),
+::view-transition-new(.title-move) {
+  animation-duration: var(--motion-short);
+  animation-timing-function: var(--motion-move);
+}
+::view-transition-old(.title-move),
+::view-transition-new(.title-move) {
+  /* Both are one line of the same words: keep their shape as the size changes. */
+  height: 100%;
+  width: auto;
+}
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 1;
+  background: var(--canvas);
+}
+::view-transition-old(site-header) {
+  display: none;
+}
+::view-transition-new(site-header) {
+  animation: none;
+}
+
+/*
+ * The copy of a surface that has just been closed, for the moment it takes to
+ * fade (`fadeAway` in src/lib/motion-flip.ts places it and fades it). It has
+ * lost its backdrop with the top layer, so it carries a shadow of the same
+ * colour, which fades with it. Outside the layers so that it wins over the
+ * utilities on the element.
+ */
+dialog[data-leaving] {
+  z-index: 50;
+  box-shadow: 0 0 0 100vmax hsl(var(--shadow-color) / 0.45);
+  animation: none;
+}
+
+/* Hairlines between the cells of a grid with a 1 px gap. Each cell draws the
+   line around itself, into the gaps, so the empty cells of a short last row
+   stay clear; a grid painted in the line colour would show them as solid
+   blocks. The grid's own border draws the outer edge. */
+@utility grid-ruled {
+  & > * {
+    box-shadow: 0 0 0 1px var(--line);
+  }
+}
+
+/* A Paste button reads the clipboard when it is pressed. Where the browser has
+   no way to do that, the boot script says so and the button is not offered:
+   Ctrl/Cmd+V still works there, as it does everywhere. */
+html[data-nopaste] [data-file-paste] {
+  display: none;
+}
+
+/* Space reserved before hydration for the "your tools" strip on the home page,
+   so returning visitors do not see the page jump. Set by the boot script. */
+html[data-pins] [data-pins-slot]:not([data-ready]) {
+  min-height: 4.5rem;
+}
+html[data-pins='2'] [data-pins-slot]:not([data-ready]) {
+  min-height: 7.125rem;
+}
+
+/* While the palette is open, the page behind it stays where it is: scrolling
+   past the end of its list, or over the backdrop, would otherwise move the page. */
+:root:has(dialog[data-scroll-lock][open]) {
+  overflow: hidden;
+  /* Keeps the space of a classic scrollbar, so the page does not shift sideways. */
+  scrollbar-gutter: stable;
+}
+
+/* Edges of the category strip that have more chips beyond them (see CategoryNav). */
+[data-more-start]:not([data-more-end]) {
+  mask-image: linear-gradient(to right, transparent, #000 24px, #000);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 24px, #000);
+}
+[data-more-end]:not([data-more-start]) {
+  mask-image: linear-gradient(to right, #000, #000 calc(100% - 24px), transparent);
+  -webkit-mask-image: linear-gradient(to right, #000, #000 calc(100% - 24px), transparent);
+}
+[data-more-start][data-more-end] {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 24px,
+    #000 calc(100% - 24px),
+    transparent
+  );
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 24px,
+    #000 calc(100% - 24px),
+    transparent
+  );
+}
+
+/* Route-level error fallback (src/app/error.tsx). Styled in CSS so the root
+   error boundary adds as little JavaScript as possible to every page. */
+[data-route-reloading] {
+  min-height: 26rem;
+}
+[data-route-error] {
+  margin-inline: auto;
+  max-width: 36rem;
+  padding: 4rem 1rem;
+  text-align: center;
+}
+[data-route-error] > [role='alert'] {
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  padding: 1.5rem;
+}
+[data-route-error] h1 {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+[data-route-error] p {
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+[data-route-error] [role='alert'] > div {
+  margin-top: 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+[data-route-error] button {
+  display: inline-flex;
+  height: 2.25rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.375rem;
+  border: 1px solid var(--field);
+  background: var(--surface);
+  padding-inline: 0.875rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--ink);
+  cursor: pointer;
+}
+[data-route-error] button:hover {
+  background: var(--sunken);
+}
+[data-route-error] button[data-primary] {
+  border-color: transparent;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+[data-route-error] button[data-primary]:hover {
+  background: var(--accent-strong);
+}
+
+/*
+ * Print. A tool page on paper is the result and not the page around it: the
+ * site's header and footer, the breadcrumb, the page's blurb, the article,
+ * related tools and toasts are left out. Buttons leave themselves out
+ * (src/ui/Button.tsx), and a shell adds what paper lacks: the inputs as a
+ * list and a line saying where and when (src/ui/PrintSheet.tsx).
+ *
+ * The page is laid out by the browser on the device and handed to the
+ * system's print dialog. Nothing is sent anywhere.
+ */
+@media print {
+  /* Paper is white: a dark theme prints with the light tokens. */
+  :root[data-theme='dark'] {
+    color-scheme: light;
+
+    --canvas: oklch(1 0 0);
+    --surface: oklch(1 0 0);
+    --sunken: oklch(0.962 0.006 90);
+    --line: oklch(0.912 0.008 90);
+    --line-strong: oklch(0.83 0.012 90);
+    --field: oklch(0.6 0.008 90);
+
+    --ink: oklch(0.21 0.02 255);
+    --ink-soft: oklch(0.4 0.02 255);
+    --ink-faint: oklch(0.5 0.02 255);
+
+    --accent: oklch(0.46 0.16 255);
+    --accent-strong: oklch(0.4 0.15 255);
+    --accent-soft: oklch(0.955 0.03 255);
+    --accent-line: oklch(0.8 0.09 255);
+    --accent-text: oklch(0.38 0.15 255);
+    --on-accent: oklch(1 0 0);
+
+    --ok: oklch(0.47 0.12 152);
+    --ok-soft: oklch(0.955 0.04 152);
+    --warn: oklch(0.48 0.11 68);
+    --warn-soft: oklch(0.96 0.05 85);
+    --danger: oklch(0.5 0.19 27);
+    --danger-soft: oklch(0.96 0.03 25);
+
+    --mark-add: oklch(0.9 0.09 152);
+    --mark-remove: oklch(0.9 0.07 25);
+    --mark-hit: oklch(0.9 0.11 95);
+
+    --shadow-color: 240 22% 16%;
+    --lit: hsl(0 0% 100% / 0.8);
+  }
+
+  html {
+    background: #fff;
+  }
+
+  /*
+   * Around the page: the header, the footer, the skip link, toasts, the palette.
+   * Every selector here is wrapped in :where(), which gives it no weight, so a
+   * tool that prints a sheet of its own (an invoice, a calendar) still decides
+   * what its print rules show.
+   */
+  :where(body:has([data-tool])) > :where(:not(main)) {
+    display: none !important;
+  }
+
+  /* Around the tool: the breadcrumb before it, the article and related tools after it. */
+  :where(:has(> [data-tool]) > nav),
+  :where(:has(> [data-tool]) > [data-tool] ~ *) {
+    display: none !important;
+  }
+
+  /* Of the page's heading, the title is printed; its blurb, facts and Favorite button are not. */
+  :where(:has(> [data-tool]) > header) :where(p, ul, button, svg),
+  :where(:has(> [data-tool]) > header > div > span) {
+    display: none !important;
+  }
+
+  /* The result bar is all actions: nothing in it belongs on paper. */
+  :where([data-tool] [data-result-bar]) {
+    display: none !important;
+  }
+
+  /* A table is printed whole, and a row is never cut across two sheets. */
+  [data-tool] tr {
+    break-inside: avoid;
+  }
+  [data-tool] thead {
+    display: table-header-group;
+  }
+}
+.workstage,
+.workband,
+.catstage {
+  position: relative;
+  isolation: isolate;
+  color: #fff;
+  border-radius: 28px;
+  overflow: hidden;
+  background: #08152e;
+  box-shadow: 0 14px 40px #03112420;
+}
+.workstage {
+  margin: 12px auto 0;
+  max-width: 84rem;
+  background:
+    linear-gradient(95deg, #06132ad9, transparent),
+    url(/assets/hero/bg-bokeh-dark.webp) center/cover;
+}
+.workstage > div:last-child {
+  max-width: 78rem;
+  padding: clamp(18px, 3vw, 44px);
+}
+.workstage > div:last-child > div:first-child {
+  grid-template-columns: 1fr 1fr;
+}
+/* Desktop: the hero (text + art) fills the first screen under the header, text and
+   art centred against each other, the art given the larger share and scaled up. */
+@media (min-width: 768px) {
+  .workstage > div:last-child > div:first-child {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    min-height: min(calc(100svh - 17rem), 42rem);
+    align-content: center;
+  }
+  .heroart > img {
+    transform: scale(1.18);
+    transform-origin: 70% 50%;
+  }
+}
+.workstage h1,
+.catstage h1 {
+  color: white;
+  font-size: clamp(2rem, 4vw, 3.6rem);
+  line-height: 1.04;
+  letter-spacing: -0.045em;
+}
+.workstage h1 + p,
+.catstage h1 + p,
+.workband p {
+  color: #d5dff5;
+}
+.workstage .label-caps,
+.catstage .label-caps {
+  color: #ffb669;
+}
+.workstage .label-caps {
+  display: inline-block;
+  padding: 6px 12px;
+  border: 1px solid #ffb66940;
+  border-radius: 99px;
+  background: #ffb66914;
+}
+.stagebuttons a:hover {
+  transform: translateY(-1px);
+}
+.stagebuttons a + a:hover {
+  background: #ffffff1f;
+}
+.stagebuttons a:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+.stagebuttons {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 20px;
+}
+.stagebuttons a,
+.workband .browse {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition:
+    transform 0.18s ease,
+    background-color 0.18s ease,
+    border-color 0.18s ease;
+  padding: 11px 18px;
+  border-radius: 99px;
+  background: #ffad54;
+  color: #101a32;
+  font-weight: 700;
+  font-size: 14px;
+}
+.stagebuttons a + a {
+  background: #ffffff10;
+  color: white;
+  border: 1px solid #ffffff40;
+}
+.heroart {
+  position: relative;
+  aspect-ratio: 16/9;
+}
+.heroart-glow {
+  position: absolute;
+  inset: 8% 6%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #ffad5440, transparent 72%);
+  filter: blur(28px);
+  pointer-events: none;
+}
+.heroart > img {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  mask-image: radial-gradient(ellipse, #000 51%, transparent 75%);
+}
+.stagetrust {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid #ffffff1f;
+  font-size: 13px;
+  color: #b9c7e6;
+}
+.stagetrust li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.stagetrust svg {
+  width: 16px;
+  height: 16px;
+  color: #ffb669;
+}
+.workband {
+  display: grid;
+  grid-template-columns: 40% 1fr;
+  align-items: center;
+  gap: 4%;
+  padding: clamp(18px, 3vw, 38px);
+  margin: 0 auto;
+  background:
+    radial-gradient(ellipse at 20% 50%, oklch(37% 0.12 var(--hue)), transparent 68%), #091630;
+}
+.workband:nth-child(even) {
+  grid-template-columns: 1fr 40%;
+}
+.workband:nth-child(even) > img {
+  order: 2;
+}
+.workband > img {
+  mask-image: radial-gradient(ellipse, #000 50%, transparent 74%);
+  width: 100%;
+}
+.workband h3 {
+  font-size: clamp(24px, 3vw, 36px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+.workband ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin: 20px 0;
+}
+.workband li a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  min-height: 100%;
+  border-radius: 14px;
+  background: #ffffff0e;
+  border: 1px solid #ffffff26;
+  font-weight: 550;
+  font-size: 14px;
+}
+.workband li a:hover {
+  background: #ffffff25;
+}
+.workband + .workband {
+  margin-top: 32px;
+}
+.workband:after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 18px;
+  background: url(/assets/hero/divider-workbench.webp) center/cover;
+  opacity: 0.6;
+  pointer-events: none;
+}
+.catstage .category-hero-art {
+  border: none;
+  background: none;
+  aspect-ratio: 16/9;
+}
+.catstage h1 {
+  font-size: clamp(26px, 3vw, 42px);
+}
+.catstage small {
+  display: block;
+  color: #91e7d6;
+  margin-top: 14px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .arrive li {
+    animation: tbup 0.42s both;
+    animation-delay: calc(var(--i) * 48ms);
+  }
+  .arrive {
+    animation: tbup 0.46s both;
+  }
+  @supports (animation-timeline: view()) {
+    .workband > img {
+      animation: tbdrift linear both;
+      animation-timeline: view();
+    }
+  }
+}
+@keyframes tbdrift {
+  from {
+    translate: 0 -7px;
+  }
+  to {
+    translate: 0 7px;
+  }
+}
+@keyframes tbup {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@media (max-width: 760px) {
+  .workstage > div:last-child > div:first-child,
+  .workband,
+  .workband:nth-child(even) {
+    grid-template-columns: 1fr;
+  }
+  .workband:nth-child(even) > img {
+    order: 0;
+  }
+  .workband > img,
+  .heroart {
+    max-width: 300px;
+    width: 100%;
+    margin: auto;
+  }
+  .stagebuttons,
+  .stagetrust {
+    justify-content: center;
+  }
+  .workband li a {
+    flex-direction: column;
+    text-align: center;
+    padding: 8px;
+    font-size: 13px;
+  }
+  .workband {
+    gap: 8px;
+    padding-bottom: 26px;
+  }
+  .workstage {
+    border-radius: 16px;
+  }
+  .workstage h1 {
+    font-size: 30px;
+  }
+}
+
+.studio {
+  display: grid;
+  grid-template-columns: minmax(260px, 2fr) minmax(0, 3fr);
+  gap: 20px;
+  margin: 16px 0;
+}
+.studio > form,
+.studio > section {
+  min-width: 0;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: 20px;
+  padding: clamp(14px, 2vw, 28px);
+  overflow: auto;
+}
+.studio > section:empty {
+  background: var(--color-surface) url(/assets/brand/pose-2.webp) no-repeat center / 140px;
+  min-height: 190px;
+}
+.studio label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 15px;
+}
+.studio :is(input, select, textarea) {
+  display: block;
+  width: 100%;
+  margin-top: 7px;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 10px;
+  padding: 10px;
+  background: var(--color-canvas);
+  font-weight: 400;
+}
+.studio input[type='color'] {
+  height: 46px;
+  padding: 4px;
+}
+.studio textarea,
+.studio pre {
+  font: 14px/1.65 monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.studio button {
+  background: #155bb8;
+  color: white;
+  font-weight: 600;
+  border-radius: 10px;
+  padding: 10px 15px;
+  font-size: 14px;
+  margin: 4px;
+  cursor: pointer;
+}
+.studio button:disabled {
+  opacity: 0.58;
+  cursor: wait;
+}
+.studioactions {
+  margin-top: 20px;
+}
+.studio details {
+  padding-left: 14px;
+}
+.studio summary {
+  cursor: pointer;
+}
+.studio img,
+.studio video {
+  max-width: 100%;
+  height: auto;
+}
+.paper {
+  color: #152341;
+  background: white;
+  padding: 8%;
+  border: double 6px #bc9144;
+  white-space: pre-wrap;
+}
+.paper h2 {
+  font: bold 30px Georgia;
+}
+.paper p {
+  margin-top: 24px;
+}
+.picker {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.picker:before {
+  content: '▼';
+  color: #ee732a;
+  font-size: 28px;
+}
+.dial {
+  position: relative;
+  width: min(340px, 90%);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  color: white;
+  font-weight: bold;
+  text-shadow: 0 1px 3px #000;
+}
+.dial span {
+  position: absolute;
+  left: 50%;
+  top: calc(50% - 12px);
+  transform-origin: left center;
+  padding-left: 10%;
+  max-width: 47%;
+  overflow: hidden;
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dial {
+    animation: turnwheel 1.9s cubic-bezier(0.12, 0.68, 0.2, 1);
+  }
+}
+@keyframes turnwheel {
+  from {
+    transform: rotate(0deg);
+  }
+}
+@media (max-width: 740px) {
+  .studio {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media print {
+  body:has(.studio) :is(header, nav, footer, .studio form, .studioactions) {
+    display: none !important;
+  }
+  body:has(.studio) *:not(:has(.studio), .studio, .studio *) {
+    display: none !important;
+  }
+  .studio {
+    display: block;
+  }
+  .studio > section {
+    border: 0;
+    padding: 0;
+    overflow: visible;
+  }
+}
+
+/*
+ * The opening animation (IntroSplash). It plays only where the boot script has set
+ * data-intro="play" on <html>; everywhere else it is not drawn at all. The timeline, in seconds:
+ * the box drops in .2, glows 1.05, opens 1.25 (lid, light, rings, tools), a smoke puff 2.15 swaps
+ * it for the mascot, the name appears 2.5, a shine crosses it 3.0, the whole thing fades 3.9-4.4.
+ * Keep the end in step with PLAY_MS in IntroSplash.tsx. Every animated part starts invisible and
+ * stays where its last frame leaves it.
+ */
+.intro {
+  --w: min(84vw, 78vh, 640px);
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden;
+  background: #050a24;
+  color: #fff;
+}
+html[data-intro='play'] {
+  overflow: hidden;
+}
+html[data-intro='play'] .intro {
+  display: block;
+}
+@media (prefers-reduced-motion: reduce) {
+  .intro,
+  html[data-intro='play'] .intro {
+    display: none;
+  }
+}
+.intro:not(.go) *,
+.intro:not(.go) {
+  animation-play-state: paused !important;
+}
+.intro.go {
+  animation: intro-exit 0.5s ease-in 3.9s forwards;
+}
+.intro.skipped {
+  animation: intro-exit 0.28s ease-out forwards;
+}
+.intro-scene {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.intro img {
+  display: block;
+  max-width: none;
+  user-select: none;
+  pointer-events: none;
+}
+.intro-stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  animation:
+    intro-fade 0.6s ease-out forwards,
+    intro-drift 4.5s ease-out forwards;
+}
+.intro-box {
+  position: relative;
+  width: var(--w);
+  aspect-ratio: 3 / 2;
+}
+.intro-box > img,
+.intro-mascot {
+  position: absolute;
+  opacity: 0;
+}
+.intro-closed,
+.intro-open {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.intro-closed {
+  animation:
+    intro-drop 0.6s cubic-bezier(0.3, 1.3, 0.5, 1) 0.2s forwards,
+    intro-glow 0.3s ease-in-out 1.05s,
+    intro-off 0.01s linear 1.25s forwards;
+}
+.intro-open {
+  animation: intro-window 1s linear 1.25s forwards;
+}
+.intro-lid {
+  left: 17%;
+  top: -2%;
+  width: 63%;
+  animation: intro-lid 0.95s cubic-bezier(0.2, 0.7, 0.3, 1) 1.25s forwards;
+}
+.intro-burst {
+  left: 50%;
+  top: 38%;
+  width: 230%;
+  mix-blend-mode: screen;
+  translate: -50% -50%;
+  animation: intro-burst 1s ease-out 1.25s forwards;
+}
+.intro-ring {
+  left: 50%;
+  top: 40%;
+  width: 70%;
+  mix-blend-mode: screen;
+  translate: -50% -50%;
+}
+.intro-ring-a {
+  animation: intro-ring 0.8s ease-out 1.25s forwards;
+}
+.intro-ring-b {
+  animation: intro-ring 1s ease-out 1.38s forwards;
+}
+.intro-tool {
+  left: 50%;
+  top: 34%;
+  width: calc(var(--w) * 0.14);
+  animation: intro-tool 1.4s cubic-bezier(0.15, 0.8, 0.3, 1) forwards;
+}
+.intro-puff {
+  left: 50%;
+  top: 40%;
+  width: 62%;
+  mix-blend-mode: screen;
+  translate: -50% -50%;
+}
+.intro-puff-a {
+  animation: intro-puff 0.8s ease-out 2.1s forwards;
+}
+.intro-puff-b {
+  width: 46%;
+  animation: intro-puff 0.7s ease-out 2.25s forwards;
+}
+.intro-mascot {
+  left: 2%;
+  top: -15.6%;
+  width: 96%;
+  animation: intro-pop 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) 2.2s forwards;
+}
+.intro-mascot img {
+  width: 100%;
+  animation: intro-float 1.6s ease-in-out 2.8s infinite alternate;
+}
+.intro-spark {
+  width: calc(var(--w) * 0.14);
+  mix-blend-mode: screen;
+  translate: -50% -50%;
+  animation: intro-twinkle 0.9s ease-in-out infinite alternate;
+}
+.intro-word {
+  position: relative;
+  width: calc(var(--w) * 0.92);
+  margin-top: calc(var(--w) * 0.05);
+  opacity: 0;
+  animation: intro-word 0.75s cubic-bezier(0.2, 0.9, 0.25, 1.15) 2.5s forwards;
+}
+.intro-word img {
+  width: 100%;
+  height: auto;
+}
+.intro-shine {
+  position: absolute;
+  inset: 0;
+  mix-blend-mode: screen;
+  background: url(/assets/intro/streak.webp) no-repeat;
+  background-size: 70% auto;
+  background-position: -80% 50%;
+  -webkit-mask: url(/assets/intro/wordmark.webp) center / 100% 100% no-repeat;
+  mask: url(/assets/intro/wordmark.webp) center / 100% 100% no-repeat;
+  animation: intro-shine 0.8s ease-in-out 3s forwards;
+}
+.intro-skip {
+  position: absolute;
+  top: max(1rem, env(safe-area-inset-top));
+  right: max(1rem, env(safe-area-inset-right));
+  z-index: 2;
+  padding: 0.4rem 0.9rem;
+  font-size: 13px;
+  font-weight: 500;
+  color: rgb(255 255 255 / 0.85);
+  background: rgb(255 255 255 / 0.1);
+  border: 1px solid rgb(255 255 255 / 0.25);
+  border-radius: 999px;
+  backdrop-filter: blur(6px);
+  cursor: pointer;
+}
+.intro-skip:hover {
+  background: rgb(255 255 255 / 0.2);
+  color: #fff;
+}
+
+@keyframes intro-exit {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes intro-fade {
+  to {
+    opacity: 1;
+  }
+}
+@keyframes intro-drift {
+  from {
+    transform: scale(1.1);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+@keyframes intro-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-120%) scale(0.9);
+  }
+  40% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(0) scale(1.06, 0.92);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes intro-glow {
+  50% {
+    filter: brightness(1.5) saturate(1.2);
+    transform: scale(1.03);
+  }
+}
+@keyframes intro-off {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes intro-window {
+  0%,
+  88% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes intro-lid {
+  0% {
+    opacity: 1;
+    transform: translateY(0) rotate(0);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-130%) rotate(-28deg) scale(1.1);
+  }
+}
+@keyframes intro-burst {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.1);
+  }
+}
+@keyframes intro-ring {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.2);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}
+@keyframes intro-tool {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.2) rotate(0);
+  }
+  15% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+    transform: translate(calc(-50% + var(--w) * var(--x)), calc(-50% + var(--w) * var(--y)))
+      scale(1) rotate(var(--r));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(
+        calc(-50% + var(--w) * var(--x) * 1.12),
+        calc(-50% + var(--w) * var(--y) * 1.12 - var(--w) * 0.05)
+      )
+      scale(0.85) rotate(calc(var(--r) * 1.4));
+  }
+}
+@keyframes intro-puff {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+@keyframes intro-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(14%) scale(0.6);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes intro-float {
+  to {
+    transform: translateY(-3.5%);
+  }
+}
+@keyframes intro-twinkle {
+  0% {
+    opacity: 0;
+    transform: scale(0.4) rotate(0);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(35deg);
+  }
+}
+@keyframes intro-word {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.82);
+    filter: blur(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+}
+@keyframes intro-shine {
+  from {
+    background-position: -80% 50%;
+  }
+  to {
+    background-position: 180% 50%;
+  }
+}
